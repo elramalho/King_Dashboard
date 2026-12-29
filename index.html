@@ -3,89 +3,123 @@
 <head>
 <meta charset="utf-8">
 <title>Pontos do King</title>
-<meta name="claude:search" content="Folha de pontos para o jogo de cartas King, com quatro jogadores e dez rondas. Mostra a ronda atual, quem dá as cartas e as vazas ou cartas de cada jogador, e calcula os pontos e a classificação. Visual de carta de jogar branca sobre fundo carmim, feito para telemóvel. King card game scorekeeper.">
+<meta name="claude:search" content="Folha de pontos para o jogo de cartas King, com quatro jogadores e dez rondas. Mostra a ronda atual, quem dá as cartas e as vazas ou cartas de cada jogador, e calcula os pontos e a classificação. No fim mostra um gráfico com o saldo de cada jogador ao longo das rondas. Visual escuro e simples com botões redondos grandes, feito para telemóvel. King card game scorekeeper.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-title" content="King">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#8c1027">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rokkitt:wght@600;800&family=Figtree:wght@400;600;700&display=swap">
+<meta name="theme-color" content="#141922">
 <style>
-:root{--bg:#8c1027;--deep:#6c0a1c;--card:#fff;--ink:#1c1013;--soft:#6b5a5e;--line:#e6dcde;--red:#c4122f;--gold:#ffcf3f;--tint:#f7f0f1}
+:root{--paper:#1d232e;--bg:#141922;--tile:#1d232e;--btn:#2d3544;--ink:#f2f4f8;--soft:#a3adbf;--rule:#333c4d;--accent:#ffc247;--on-accent:#1b1400;--red:#ff6b74;
+ --p0:#338ced;--p1:#e76624;--p2:#0aac6a;--p3:#d55fc8}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:#fff;color-scheme:light;font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
-h1,h2,.num{font-family:Rokkitt,Georgia,serif;font-weight:800;line-height:1.05;margin:0}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:700;line-height:1.15;letter-spacing:-.01em;margin:0}
 button,input,select{font:inherit;color:inherit}
-button{touch-action:manipulation;cursor:pointer;min-height:44px;border:0;border-radius:10px;font-weight:700;user-select:none;-webkit-user-select:none}
+button{touch-action:manipulation;cursor:pointer;min-height:56px;min-width:56px;border:0;border-radius:999px;background:var(--btn);font-weight:600;user-select:none;-webkit-user-select:none}
+button:active:not(:disabled){filter:brightness(1.35)}
 button:disabled{opacity:.3;cursor:default}
-:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-#card :focus-visible,dialog :focus-visible{outline-color:var(--red)}
-main,header{width:100%;max-width:600px;margin:0 auto;padding:0 16px}
-main{padding-bottom:40px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+main,header{width:100%;max-width:520px;margin:0 auto;padding:0 16px}
+main{padding-bottom:calc(48px + env(safe-area-inset-bottom))}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{display:flex;align-items:center;justify-content:space-between;padding-block:14px}
+header h1{font-size:26px}
+header h1 span{color:var(--red);margin-left:6px}
+header button{padding:0 22px;min-height:48px}
+
+#strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 4px;justify-items:center;margin-bottom:28px}
+#strip button{width:56px;height:56px;padding:0;font-size:17px;background:var(--tile);color:var(--soft)}
+#strip button.done{background:var(--btn);color:var(--ink)}
+#strip button.now{background:var(--accent);color:var(--on-accent);font-weight:700}
+
+.top{display:flex;justify-content:space-between;gap:16px;align-items:center}
+.top h2{font-size:32px;overflow-wrap:anywhere}
+.top p{margin:4px 0 0;color:var(--soft)}
+.top p b{color:var(--ink);font-weight:600}
+.glyph{flex:none;display:grid;place-items:center;width:80px;height:80px;border-radius:50%;background:var(--tile);font-size:30px;font-weight:700;color:var(--accent);white-space:nowrap}
+.deal{margin:16px 0 0;color:var(--soft)}
+.deal b{color:var(--ink)}
+
+.p0{--c:var(--p0)}.p1{--c:var(--p1)}.p2{--c:var(--p2)}.p3{--c:var(--p3)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:10px;padding:12px 10px 12px 14px;border-radius:28px;background:var(--tile)}
+.row b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}
+.row b::before{content:"";display:inline-block;width:10px;height:10px;margin-right:7px;border-radius:50%;background:var(--c,var(--accent))}
+.row small{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:56px;height:56px;padding:0;font-size:28px;font-weight:500;line-height:1}
+.step button[data-v="1"],.step button[data-q="1"]{background:var(--c,var(--accent));color:#10141b}
+.step button[data-v]:disabled,.step button[data-q]:disabled{background:var(--btn);color:var(--ink)}
+.step .rest{width:48px;min-width:48px;height:48px;min-height:48px;font-size:14px;background:none;border:1.5px solid var(--rule);color:var(--soft)}
+.step .num{width:36px;text-align:center;font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+
+.main{width:100%;min-height:60px;margin-top:20px;background:var(--accent);color:var(--on-accent);font-size:18px;font-weight:700}
+.main:disabled{opacity:1;background:var(--btn);color:var(--soft)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin-top:14px;padding:4px;border-radius:999px;background:var(--tile)}
+.seg button{background:none;min-width:0;padding:0}
+.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)!important}
+.suits{grid-auto-columns:56px;justify-content:space-between;background:none;padding:0}
+.suits button{font-size:26px;width:56px;height:56px;background:var(--tile)}
+.suits .st{font-size:13px}
+details{margin-top:10px}
+summary{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:999px;background:var(--tile);font-weight:600;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";margin-left:8px;font-size:22px}
+details[open] summary::after{content:"−"}
+label{display:block;font-size:14px;color:var(--soft);margin:14px 4px 6px}
+input,select{width:100%;min-height:56px;border:1.5px solid var(--rule);border-radius:999px;padding:0 20px;background:var(--tile);font-size:17px}
+.note{color:var(--soft);font-size:14px;margin:10px 0}
+
+.ranks{list-style:none;margin:20px 0 0;padding:0}
+.rank{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;margin-top:8px;padding:8px 20px 8px 8px;border-radius:999px;background:var(--tile);font-size:18px}
+.rank i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--c);color:#10141b;font-style:normal;font-weight:700;font-size:15px}
+.rank b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank span{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+
+h3{font-size:22px;margin:36px 0 4px}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.legend button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 14px;background:var(--tile)}
+.legend [aria-pressed=true]{background:var(--btn);box-shadow:inset 0 0 0 2px var(--ink)}
+.legend span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.legend svg{flex:none}
+#plot{touch-action:pan-y;background:var(--tile);border-radius:24px 24px 0 0;padding-top:4px}
+#plot svg{display:block;width:100%;overflow:visible;cursor:crosshair}
+#plot text{font:12px system-ui,sans-serif;fill:var(--soft);font-variant-numeric:tabular-nums}
+#plot .end{fill:var(--ink);font-weight:600}
+#read{background:var(--tile);border-radius:0 0 24px 24px;padding:12px 16px 14px}
+#read p{margin:0 0 6px;font-weight:600}
+#read div{display:grid;grid-template-columns:16px minmax(0,1fr) 4.5em 4.5em;gap:8px;align-items:center;font-size:15px;line-height:1.7;font-variant-numeric:tabular-nums;text-align:right}
+#read div span:nth-child(2){text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#read div small{color:var(--soft);font-size:13px}
+
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+th,td{padding:10px 3px;text-align:right;border-bottom:1px solid var(--rule);font-size:14px}
+th:first-child{width:23%;text-align:left;padding-left:0}
+thead th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+tbody th{font-weight:400;color:var(--soft)}
+tfoot td,tfoot th{border:0;font-size:19px;font-weight:700}
+.lead{color:var(--accent)}
+.stats th:first-child{width:31%}
+.stats tbody th{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stats thead th{font-size:13px;color:var(--soft);font-weight:400;white-space:normal;vertical-align:bottom}
+.stats td small{display:block;color:var(--soft);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sheet{margin-top:36px}
+#sheet h2{font-size:22px;margin-bottom:4px}
+
+dialog{border:0;border-radius:28px;padding:20px;width:min(420px,calc(100vw - 24px));color:var(--ink);background:var(--bg)}
+dialog::backdrop{background:#000b}
+dialog h2{font-size:24px}
+dialog button{width:100%;margin-top:8px}
+dialog .go{background:var(--accent);color:var(--on-accent);margin-top:18px}
 </style>
 </head>
 <body>
-<style>
-header{display:flex;align-items:center;justify-content:space-between;padding-block:10px}
-header h1{font-size:32px}
-header button{background:var(--deep);padding:0 16px}
-#strip{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-bottom:12px}
-#strip button{background:var(--deep);padding:0;border-radius:6px;font-size:14px;min-height:46px}
-#strip .done{background:#fff;color:var(--red)}
-#strip .now{background:var(--gold);color:var(--ink)}
-</style>
-<header><h1>King</h1><button id="menu" hidden>Jogo</button></header>
+<header><h1>King<span aria-hidden="true">♥&#xFE0E;</span></h1><button id="menu" hidden>Jogo</button></header>
 <main>
 <nav id="strip" aria-label="Rondas"></nav>
-<style>
-#card{background:var(--card);color:var(--ink);border-radius:18px;padding:18px 16px 16px;box-shadow:0 6px 0 var(--deep)}
-.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
-.top p{margin:4px 0 0;color:var(--soft)}
-.top h2{font-size:clamp(32px,10vw,44px)}
-.glyph{font-size:clamp(48px,16vw,72px);color:var(--red);line-height:.85;white-space:nowrap;flex:none}
-.deal{margin:12px 0 4px;padding:8px 12px;background:var(--tint);border-radius:10px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
-.row:first-child{border:0}
-.row b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px}
-.row small{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
-.step{display:flex;align-items:center;gap:4px}
-.step button{width:44px;background:var(--tint);font-size:24px;line-height:1;padding:0}
-.step .rest{font-size:14px;width:50px;background:none;border:1.5px solid var(--line)}
-.step .num{width:32px;text-align:center;font-size:28px}
-.main{width:100%;background:var(--red);color:#fff;min-height:54px;font-size:18px;margin-top:10px}
-.main:disabled{opacity:1;background:var(--tint);color:var(--soft)}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--tint);border-radius:12px;padding:4px;margin-top:8px}
-.seg button{background:none;padding:0 4px}
-.seg [aria-pressed=true]{background:var(--ink);color:#fff}
-.suits button{font-size:22px}.suits .st{font-size:14px}
-details{border-top:1px solid var(--line);padding:4px 0}
-summary{font-weight:700;padding:11px 0;cursor:pointer}
-label{display:block;font-weight:600;margin:10px 0 4px}
-input,select{width:100%;min-height:48px;border:1.5px solid #b9a9ad;border-radius:10px;padding:0 12px;background:#fff;color:var(--ink)}
-.note{color:var(--soft);font-size:14px;margin:8px 0}
-.rank{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid var(--line);padding:10px 0;font-size:18px}
-.rank .num{font-size:28px}
-.rank:first-of-type{border:0}
-</style>
 <section id="card" aria-live="off"></section>
-<style>
-#sheet{margin-top:26px}
-#sheet h2{font-size:26px;margin-bottom:8px}
-table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
-th,td{padding:10px 3px;text-align:right;border-bottom:1px solid #ffffff2e;font-size:15px}
-th:first-child{width:27%;text-align:left}
-thead th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
-tbody th{font-weight:600}
-tfoot td,tfoot th{border:0;font-size:20px;font-weight:800;font-family:Rokkitt,Georgia,serif}
-.lead{color:var(--gold)}
-dialog{border:0;border-radius:18px;padding:20px;width:min(420px,calc(100vw - 32px));color:var(--ink);background:#fff}
-dialog::backdrop{background:#2a0009b3}
-dialog h2{font-size:28px}
-dialog button{width:100%;margin-top:8px;background:var(--tint)}
-dialog .go{background:var(--red);color:#fff}
-</style>
 <section id="sheet"><h2>Folha de jogo</h2><table id="tab"></table></section>
 </main>
 <dialog id="dlg" aria-labelledby="dt">
@@ -156,26 +190,75 @@ const inputs=p=>[0,1,2,3].map(i=>`<label for="${p}${i}">${i?i+1+'.º jogador':'1
 const readNames=p=>[0,1,2,3].map(i=>$(p+i).value.trim());
 
 function vSetup(){
- return `<div class="top"><div><h2>Quem joga?</h2><p>Escreve os nomes pela ordem em que dão as cartas.</p></div><div class="num glyph" aria-hidden="true">K${H}</div></div>${inputs('n')}<button class="main" id="start">Começar jogo</button>`;
+ return `<div class="top"><div><h2>Quem joga?</h2><p>Escreve os nomes pela ordem em que dão as cartas.</p></div><div class="glyph" aria-hidden="true">K${H}</div></div>${inputs('n')}<button class="main" id="start">Começar jogo</button>`;
 }
 function ranking(){
  const t=totals();
- return [0,1,2,3].sort((a,b)=>t[b]-t[a]).map(i=>`<div class="rank"><b>${esc(nm(i))}</b><span class="num">${fmt(t[i])}</span></div>`).join('');
+ return '<ol class="ranks">'+[0,1,2,3].sort((a,b)=>t[b]-t[a]).map(i=>`<li class="rank p${i}"><i>${1+t.filter(v=>v>t[i]).length}.º</i><b>${esc(nm(i))}</b><span>${fmt(t[i])}</span></li>`).join('')+'</ol>';
+}
+
+// Gráfico: saldo acumulado de cada jogador, ronda a ronda
+let focus=-1,at=10;
+const SHAPE=['M-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0','M-3.6-3.6h7.2v7.2h-7.2z','M0-5L5 0L0 5L-5 0z','M0-4.8L4.8 3.8h-9.6z'];
+const mark=(k,x,y)=>`<path d="${SHAPE[k]}" transform="translate(${x} ${y})" fill="var(--p${k})" stroke="var(--paper)" stroke-width="1.5"/>`;
+const key=k=>`<svg width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true">${mark(k,0,0)}</svg>`;
+function history(){
+ const h=[[0,0,0,0]];
+ R.forEach((_,i)=>{const p=pts(i);h.push(h[i].map((v,k)=>v+(done(i)?p[k]:0)))});
+ return h;
+}
+function chart(){
+ const h=history();
+ const legend=[0,1,2,3].map(k=>`<button id="l${k}" data-focus="${k}" aria-pressed="${focus===k}">${key(k)}<span>${esc(nm(k))}</span></button>`).join('');
+ const rows=[0,1,2,3].map(k=>{
+  const v=h.slice(1).map(x=>x[k]),d=v.map((x,i)=>x-h[i][k]);
+  const hi=Math.max(...v),lo=Math.min(...v),best=Math.max(...d),worst=Math.min(...d);
+  const cell=(n,i)=>`<td>${fmt(n)}<small>${R[i].t}</small></td>`;
+  return `<tr><th>${esc(nm(k))}</th>${cell(hi,v.indexOf(hi))}${cell(lo,v.indexOf(lo))}${cell(best,d.indexOf(best))}${cell(worst,d.indexOf(worst))}</tr>`;
+ }).join('');
+ return `<h3>O jogo, ronda a ronda</h3><p class="note">Saldo acumulado. Toca no gráfico para ver uma ronda, ou num nome para o destacar.</p>
+ <div class="legend" role="group" aria-label="Destacar jogador">${legend}</div><div id="plot"></div><div id="read" aria-live="polite"></div>
+ <h3>Altos e baixos</h3><table class="stats"><thead><tr><th>Jogador</th><th>Saldo máximo</th><th>Saldo mínimo</th><th>Melhor ronda</th><th>Pior ronda</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function draw(){
+ const box=$('plot');if(!box)return;
+ const h=history(),W=box.clientWidth||320,Ht=300,L=44,Rt=74,T=12,B=28;
+ const all=h.flat(),span=Math.max(...all)-Math.min(...all)||100;
+ const step=[50,100,200,250,500,1000,2000].find(s=>span/s<=6)||5000;
+ const lo=Math.floor(Math.min(...all)/step)*step,hi=Math.max(step,Math.ceil(Math.max(...all)/step)*step);
+ const x=i=>L+i*(W-L-Rt)/10,y=v=>T+(hi-v)*(Ht-T-B)/(hi-lo);
+ let g='';
+ for(let v=lo;v<=hi;v+=step)g+=`<line x1="${L}" x2="${W-Rt}" y1="${y(v)}" y2="${y(v)}" stroke="var(${v?'--rule':'--ink'})"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`;
+ ['0',...R.map(d=>d.g)].forEach((l,i)=>g+=`<text x="${x(i)}" y="${Ht-6}" text-anchor="middle">${l}</text>`);
+ g+=`<line x1="${x(at)}" x2="${x(at)}" y1="${T}" y2="${Ht-B}" stroke="var(--soft)" stroke-dasharray="2 3"/>`;
+ const order=[0,1,2,3].sort((a,b)=>(a===focus)-(b===focus));
+ for(const k of order)g+=`<g opacity="${focus<0||focus===k?1:.18}"><polyline points="${h.map((v,i)=>x(i)+','+y(v[k])).join(' ')}" fill="none" stroke="var(--p${k})" stroke-width="${focus===k?3:2}" stroke-linejoin="round" stroke-linecap="round"/>${h.map((v,i)=>i?mark(k,x(i),y(v[k])):'').join('')}</g>`;
+ // Nomes no fim das linhas, afastados para não se sobreporem
+ const ends=[0,1,2,3].map(k=>({k,y:y(h[10][k])})).sort((a,b)=>a.y-b.y);
+ ends.forEach((e,i)=>{if(i)e.y=Math.max(e.y,ends[i-1].y+15)});
+ for(const e of ends){const n=[...nm(e.k)];g+=`<text class="end" x="${W-Rt+10}" y="${e.y+4}" opacity="${focus<0||focus===e.k?1:.3}">${esc(n.length>8?n.slice(0,7).join('')+'…':n.join(''))}</text>`}
+ box.innerHTML=`<svg id="graph" height="${Ht}" viewBox="0 0 ${W} ${Ht}" tabindex="0" role="img" aria-label="Saldo de cada jogador ao longo das dez rondas. Setas para mudar de ronda.">${g}</svg>`;
+ $('read').innerHTML=`<p>${at?`Depois da ronda ${at}: ${R[at-1].t}`:'Início'}</p>`+[0,1,2,3].sort((a,b)=>h[at][b]-h[at][a]).map(k=>`<div>${key(k)}<span>${esc(nm(k))}</span><small>${at?fmt(h[at][k]-h[at-1][k]):''}</small><b>${fmt(h[at][k])}</b></div>`).join('');
+}
+function pick(e){
+ const svg=$('graph');if(!svg||!e.target.closest('#plot'))return;
+ const b=svg.getBoundingClientRect(),i=Math.max(0,Math.min(10,Math.round((e.clientX-b.left-44)/(b.width-118)*10)));
+ if(i!==at){at=i;draw()}
 }
 function vEnd(){
  const t=totals(),m=Math.max(...t),w=[0,1,2,3].filter(i=>t[i]===m).map(nm);
- return `<div class="top"><div><h2>${esc(w.length>1?'Empate: '+w.join(' e '):'Ganhou '+w[0])}</h2><p>As dez rondas estão completas.</p></div><div class="num glyph" aria-hidden="true">K${H}</div></div><div style="margin-top:12px">${ranking()}</div><button class="main" id="again">Novo jogo</button><p class="note">Para corrigir uma ronda, toca nela em cima.</p>`;
+ return `<div class="top"><div><h2>${esc(w.length>1?'Empate: '+w.join(' e '):'Ganhou '+w[0])}</h2><p>As dez rondas estão completas.</p></div><div class="glyph" aria-hidden="true">K${H}</div></div>${ranking()}${chart()}<button class="main" id="again">Novo jogo</button><p class="note">Para corrigir uma ronda, toca nela em cima.</p>`;
 }
 function vRound(){
  const i=S.cur,d=R[i],r=S.r[i],left=d.n-sum(r.c),p=pts(i),t=totals(),dl=dealer(i);
  const each=d.festa?(r.nulos?`Começam com ${BASE}, −${NUL} por vaza`:`+${POS} por vaza`):d.n===1?`${fmt(d.p)} pontos`:`${fmt(d.p)} por ${d.u[0]}`;
- let h=`<div class="top"><div><h2>${d.t}</h2><p>${d.festa?(r.nulos?'Nulos: não fazer vazas':'Positivos: fazer vazas'):d.d}<br><b>${each}</b></p></div><div class="num glyph" aria-hidden="true">${d.g}</div></div>
+ let h=`<div class="top"><div><h2>${d.t}</h2><p>${d.festa?(r.nulos?'Nulos: não fazer vazas':'Positivos: fazer vazas'):d.d}<br><b>${each}</b></p></div><div class="glyph" aria-hidden="true">${d.g}</div></div>
  <p class="deal">Ronda ${i+1} de 10. ${d.festa?'Dá as cartas e faz a festa':'Dá as cartas'}: <b>${esc(nm(dl))}</b></p>`;
  if(d.festa){
   h+=`<div class="seg" role="group" aria-label="Tipo de festa"><button id="mp" data-nul="0" aria-pressed="${!r.nulos}">Positivos</button><button id="mn" data-nul="1" aria-pressed="${r.nulos}">Nulos</button></div>`;
   if(!r.nulos)h+=`<div class="seg suits" role="group" aria-label="Trunfo">${[['♠','Espadas'],['♥','Copas'],['♦','Ouros'],['♣','Paus'],['ST','Sem trunfo']].map(([s,l])=>`<button id="s${s}" class="${s==='ST'?'st':''}" data-suit="${s}" aria-label="${l}" aria-pressed="${r.trunfo===s}" ${/[♥♦]/.test(s)&&r.trunfo!==s?'style="color:var(--red)"':''}>${s==='ST'?'Sem':s+V}</button>`).join('')}</div>`;
  }
- h+='<div style="margin-top:6px">'+[0,1,2,3].map(k=>{const n=esc(nm(k));return `<div class="row"><div><b>${n}</b><small>${left===d.n?'Total '+fmt(t[k]):'Nesta ronda '+fmt(p[k])}</small></div><div class="step">
+ h+='<div style="margin-top:6px">'+[0,1,2,3].map(k=>{const n=esc(nm(k));return `<div class="row p${k}"><div><b>${n}</b><small>${left===d.n?'Total '+fmt(t[k]):'Nesta ronda '+fmt(p[k])}</small></div><div class="step">
  <button id="r${k}" class="rest" data-k="${k}" data-v="${left}" ${left<2?'style="visibility:hidden"':''} aria-label="Dar as ${left} que faltam a ${n}">+${left}</button>
  <button id="m${k}" data-k="${k}" data-v="-1" ${r.c[k]?'':'disabled'} aria-label="Tirar uma a ${n}">−</button><span class="num">${r.c[k]}</span><button id="a${k}" data-k="${k}" data-v="1" ${left?'':'disabled'} aria-label="Dar uma a ${n}">+</button></div></div>`}).join('')+'</div>';
  if(d.festa){
@@ -192,15 +275,23 @@ function render(){
  $('menu').hidden=$('strip').hidden=$('sheet').hidden=!S.on;
  $('card').innerHTML=!S.on?vSetup():S.cur>9?vEnd():vRound();
  if(S.on){
-  $('strip').innerHTML=R.map((d,i)=>`<button id="g${i}" data-go="${i}" class="num ${i===S.cur?'now':done(i)?'done':''}" aria-label="Ronda ${i+1}, ${d.t}${done(i)?', completa':''}" ${i===S.cur?'aria-current="step"':''}>${d.g}</button>`).join('');
+  $('strip').innerHTML=R.map((d,i)=>`<button id="g${i}" data-go="${i}" class="${i===S.cur?'now':done(i)?'done':''}" aria-label="Ronda ${i+1}, ${d.t}${done(i)?', completa':''}" ${i===S.cur?'aria-current="step"':''}>${d.g}</button>`).join('');
   const t=totals(),any=R.some((_,i)=>done(i)),m=Math.max(...t),c=k=>any&&t[k]===m?' class="lead"':'';
   $('tab').innerHTML=`<thead><tr><th>Ronda</th>${[0,1,2,3].map(k=>`<th${c(k)}>${esc(nm(k))}</th>`).join('')}</tr></thead><tbody>${R.map((d,i)=>{const p=pts(i),x=done(i);return `<tr><th>${d.t}</th>${p.map(v=>`<td>${x?fmt(v):'·'}</td>`).join('')}</tr>`}).join('')}</tbody><tfoot><tr><th>Total</th>${t.map((v,k)=>`<td${c(k)}>${fmt(v)}</td>`).join('')}</tr></tfoot>`;
  }
+ draw();
  if(f&&$(f)&&!$('dlg').open)$(f).focus({preventScroll:true});
 }
-function go(i){S.cur=i;openL=false;save();render();scrollTo(0,0)}
+function go(i){S.cur=i;openL=false;focus=-1;at=10;save();render();scrollTo(0,0)}
 function novo(){S=Object.assign(fresh(S.names),{ts:S.ts});save();render();scrollTo(0,0)}
 
+$('card').addEventListener('pointerdown',pick);
+$('card').addEventListener('pointermove',pick);
+$('card').addEventListener('keydown',e=>{
+ if(e.target.id!=='graph'||!/^Arrow(Left|Right)$/.test(e.key))return;
+ e.preventDefault();at=Math.max(0,Math.min(10,at+(e.key==='ArrowLeft'?-1:1)));draw();$('graph').focus();
+});
+addEventListener('resize',draw);
 $('strip').onclick=e=>{const b=e.target.closest('[data-go]');if(b)go(+b.dataset.go)};
 $('card').onclick=e=>{
  const b=e.target.closest('button');
@@ -208,6 +299,7 @@ $('card').onclick=e=>{
  const r=S.r[S.cur],d=b.dataset;
  if(b.id==='start'){S.names=readNames('n');S.on=true;return go(0)}
  if(b.id==='again')return novo();
+ if(d.focus!==undefined){focus=focus===+d.focus?-1:+d.focus;return render()}
  if(b.id==='next'){let n=-1;for(let k=1;k<=10;k++){const j=(S.cur+k)%10;if(!done(j)){n=j;break}}return go(n<0?10:n)}
  if(d.k!==undefined){const k=+d.k,v=r.c[k]+ +d.v;if(v<0||sum(r.c)+ +d.v>R[S.cur].n)return;r.c[k]=v}
  else if(d.nul!==undefined)r.nulos=d.nul==='1';
