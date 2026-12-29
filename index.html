@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Pontos do King</title>
+<meta name="claude:search" content="Folha de pontos para o jogo de cartas King, com quatro jogadores e dez rondas. Mostra a ronda atual, quem dá as cartas e as vazas ou cartas de cada jogador, e calcula os pontos e a classificação. Visual de carta de jogar branca sobre fundo carmim, feito para telemóvel. King card game scorekeeper.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-title" content="King">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#8c1027">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rokkitt:wght@600;800&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#8c1027;--deep:#6c0a1c;--card:#fff;--ink:#1c1013;--soft:#6b5a5e;--line:#e6dcde;--red:#c4122f;--gold:#ffcf3f;--tint:#f7f0f1}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:#fff;color-scheme:light;font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:Rokkitt,Georgia,serif;font-weight:800;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{touch-action:manipulation;cursor:pointer;min-height:44px;border:0;border-radius:10px;font-weight:700;user-select:none;-webkit-user-select:none}
+button:disabled{opacity:.3;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#card :focus-visible,dialog :focus-visible{outline-color:var(--red)}
+main,header{width:100%;max-width:600px;margin:0 auto;padding:0 16px}
+main{padding-bottom:40px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;padding-block:10px}
+header h1{font-size:32px}
+header button{background:var(--deep);padding:0 16px}
+#strip{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-bottom:12px}
+#strip button{background:var(--deep);padding:0;border-radius:6px;font-size:14px;min-height:46px}
+#strip .done{background:#fff;color:var(--red)}
+#strip .now{background:var(--gold);color:var(--ink)}
+</style>
+<header><h1>King</h1><button id="menu" hidden>Jogo</button></header>
+<main>
+<nav id="strip" aria-label="Rondas"></nav>
+<style>
+#card{background:var(--card);color:var(--ink);border-radius:18px;padding:18px 16px 16px;box-shadow:0 6px 0 var(--deep)}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.top p{margin:4px 0 0;color:var(--soft)}
+.top h2{font-size:clamp(32px,10vw,44px)}
+.glyph{font-size:clamp(48px,16vw,72px);color:var(--red);line-height:.85;white-space:nowrap;flex:none}
+.deal{margin:12px 0 4px;padding:8px 12px;background:var(--tint);border-radius:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border:0}
+.row b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px}
+.row small{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:44px;background:var(--tint);font-size:24px;line-height:1;padding:0}
+.step .rest{font-size:14px;width:50px;background:none;border:1.5px solid var(--line)}
+.step .num{width:32px;text-align:center;font-size:28px}
+.main{width:100%;background:var(--red);color:#fff;min-height:54px;font-size:18px;margin-top:10px}
+.main:disabled{opacity:1;background:var(--tint);color:var(--soft)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--tint);border-radius:12px;padding:4px;margin-top:8px}
+.seg button{background:none;padding:0 4px}
+.seg [aria-pressed=true]{background:var(--ink);color:#fff}
+.suits button{font-size:22px}.suits .st{font-size:14px}
+details{border-top:1px solid var(--line);padding:4px 0}
+summary{font-weight:700;padding:11px 0;cursor:pointer}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input,select{width:100%;min-height:48px;border:1.5px solid #b9a9ad;border-radius:10px;padding:0 12px;background:#fff;color:var(--ink)}
+.note{color:var(--soft);font-size:14px;margin:8px 0}
+.rank{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid var(--line);padding:10px 0;font-size:18px}
+.rank .num{font-size:28px}
+.rank:first-of-type{border:0}
+</style>
+<section id="card" aria-live="off"></section>
+<style>
+#sheet{margin-top:26px}
+#sheet h2{font-size:26px;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+th,td{padding:10px 3px;text-align:right;border-bottom:1px solid #ffffff2e;font-size:15px}
+th:first-child{width:27%;text-align:left}
+thead th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+tbody th{font-weight:600}
+tfoot td,tfoot th{border:0;font-size:20px;font-weight:800;font-family:Rokkitt,Georgia,serif}
+.lead{color:var(--gold)}
+dialog{border:0;border-radius:18px;padding:20px;width:min(420px,calc(100vw - 32px));color:var(--ink);background:#fff}
+dialog::backdrop{background:#2a0009b3}
+dialog h2{font-size:28px}
+dialog button{width:100%;margin-top:8px;background:var(--tint)}
+dialog .go{background:var(--red);color:#fff}
+</style>
+<section id="sheet"><h2>Folha de jogo</h2><table id="tab"></table></section>
+</main>
+<dialog id="dlg" aria-labelledby="dt">
+<h2 id="dt">Jogo</h2>
+<div id="names"></div>
+<button class="go" id="ok">Guardar nomes</button>
+<button id="novo">Novo jogo</button>
+<button id="fechar">Fechar</button>
+</dialog>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const V='\uFE0E', H='♥'+V;
+// n: quantas há na ronda, p: pontos por cada uma
+const R=[
+ {t:'Vazas',g:'13',n:13,p:-20,u:['vaza','vazas'],d:'Não fazer vazas'},
+ {t:'Copas',g:H,n:13,p:-20,u:['copa','copas'],d:'Não apanhar copas'},
+ {t:'Damas',g:'Q',n:4,p:-50,u:['dama','damas'],d:'Não apanhar damas'},
+ {t:'Homens',g:'KJ',n:8,p:-30,u:['homem','homens'],d:'Não apanhar reis nem valetes'},
+ {t:'King',g:'K'+H,n:1,p:-160,u:['King','King'],d:'Não apanhar o rei de copas'},
+ {t:'Últimas',g:'+2',n:2,p:-90,u:['vaza','vazas'],d:'Não fazer as duas últimas vazas'},
+ ...[1,2,3,4].map(i=>({t:i+'ª festa',g:'F'+i,n:13,festa:1,u:['vaza','vazas']}))
+];
+const POS=25,NUL=75,BASE=325,KEY='king-pontos';
+const fresh=names=>({ts:0,on:false,names,cur:0,r:R.map(()=>({c:[0,0,0,0],nulos:false,trunfo:'',buyer:-1,qty:0}))});
+let S=fresh(['','','','']);
+const valid=x=>x&&Array.isArray(x.names)&&x.names.length===4&&Array.isArray(x.r)&&x.r.length===10&&x.r.every(r=>r&&Array.isArray(r.c)&&r.c.length===4);
+try{const x=JSON.parse(localStorage.getItem(KEY));if(valid(x))S=x}catch(e){}
+
+const nm=i=>S.names[i]||'Jogador '+(i+1);
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const done=i=>sum(S.r[i].c)===R[i].n;
+const dealer=i=>i%4;
+const fmt=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
+function pts(i){
+ const d=R[i],r=S.r[i];
+ if(!d.festa)return r.c.map(c=>c*d.p+0);
+ const o=r.c.map(c=>r.nulos?BASE-NUL*c:POS*c);
+ if(r.buyer>=0&&r.buyer!==dealer(i)){const v=r.qty*(r.nulos?NUL:POS);o[r.buyer]-=v;o[dealer(i)]+=v}
+ return o;
+}
+const totals=()=>R.reduce((a,_,i)=>done(i)?a.map((v,k)=>v+pts(i)[k]):a,[0,0,0,0]);
+
+// Guardar: neste aparelho e, quando disponível, na conta
+let doc=null,ready=false,timer,busy=false,dirty=false;
+function local(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){S.ts=Math.max(Date.now(),S.ts+1);local();dirty=true;clearTimeout(timer);timer=setTimeout(push,400)}
+async function push(){
+ if(!doc||!ready||busy||!dirty)return;
+ busy=true;dirty=false;
+ try{await doc.set(JSON.parse(JSON.stringify(S)))}catch(e){}
+ busy=false;if(dirty)push();
+}
+async function sync(){
+ try{
+  const db=await window.claude?.use?.('db');if(!db)return;
+  doc=db.doc('jogos/atual');
+  doc.onSnapshot(s=>{
+   const x=s.exists?JSON.parse(JSON.stringify(s.data())):null;
+   if(valid(x)&&x.ts>S.ts){S=x;dirty=false;local();if($('dlg').open)$('dlg').close();render()}
+   if(!s.metadata?.fromCache&&!ready){ready=true;if(S.ts&&S.ts>(x?.ts||0)){dirty=true;push()}}
+  },()=>{});
+ }catch(e){}
+}
+
+const inputs=p=>[0,1,2,3].map(i=>`<label for="${p}${i}">${i?i+1+'.º jogador':'1.º jogador (dá as cartas primeiro)'}</label><input id="${p}${i}" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="${i<3?'next':'done'}" placeholder="Jogador ${i+1}" value="${esc(S.names[i])}">`).join('');
+const readNames=p=>[0,1,2,3].map(i=>$(p+i).value.trim());
+
+function vSetup(){
+ return `<div class="top"><div><h2>Quem joga?</h2><p>Escreve os nomes pela ordem em que dão as cartas.</p></div><div class="num glyph" aria-hidden="true">K${H}</div></div>${inputs('n')}<button class="main" id="start">Começar jogo</button>`;
+}
+function ranking(){
+ const t=totals();
+ return [0,1,2,3].sort((a,b)=>t[b]-t[a]).map(i=>`<div class="rank"><b>${esc(nm(i))}</b><span class="num">${fmt(t[i])}</span></div>`).join('');
+}
+function vEnd(){
+ const t=totals(),m=Math.max(...t),w=[0,1,2,3].filter(i=>t[i]===m).map(nm);
+ return `<div class="top"><div><h2>${esc(w.length>1?'Empate: '+w.join(' e '):'Ganhou '+w[0])}</h2><p>As dez rondas estão completas.</p></div><div class="num glyph" aria-hidden="true">K${H}</div></div><div style="margin-top:12px">${ranking()}</div><button class="main" id="again">Novo jogo</button><p class="note">Para corrigir uma ronda, toca nela em cima.</p>`;
+}
+function vRound(){
+ const i=S.cur,d=R[i],r=S.r[i],left=d.n-sum(r.c),p=pts(i),t=totals(),dl=dealer(i);
+ const each=d.festa?(r.nulos?`Começam com ${BASE}, −${NUL} por vaza`:`+${POS} por vaza`):d.n===1?`${fmt(d.p)} pontos`:`${fmt(d.p)} por ${d.u[0]}`;
+ let h=`<div class="top"><div><h2>${d.t}</h2><p>${d.festa?(r.nulos?'Nulos: não fazer vazas':'Positivos: fazer vazas'):d.d}<br><b>${each}</b></p></div><div class="num glyph" aria-hidden="true">${d.g}</div></div>
+ <p class="deal">Ronda ${i+1} de 10. ${d.festa?'Dá as cartas e faz a festa':'Dá as cartas'}: <b>${esc(nm(dl))}</b></p>`;
+ if(d.festa){
+  h+=`<div class="seg" role="group" aria-label="Tipo de festa"><button id="mp" data-nul="0" aria-pressed="${!r.nulos}">Positivos</button><button id="mn" data-nul="1" aria-pressed="${r.nulos}">Nulos</button></div>`;
+  if(!r.nulos)h+=`<div class="seg suits" role="group" aria-label="Trunfo">${[['♠','Espadas'],['♥','Copas'],['♦','Ouros'],['♣','Paus'],['ST','Sem trunfo']].map(([s,l])=>`<button id="s${s}" class="${s==='ST'?'st':''}" data-suit="${s}" aria-label="${l}" aria-pressed="${r.trunfo===s}" ${/[♥♦]/.test(s)&&r.trunfo!==s?'style="color:var(--red)"':''}>${s==='ST'?'Sem':s+V}</button>`).join('')}</div>`;
+ }
+ h+='<div style="margin-top:6px">'+[0,1,2,3].map(k=>{const n=esc(nm(k));return `<div class="row"><div><b>${n}</b><small>${left===d.n?'Total '+fmt(t[k]):'Nesta ronda '+fmt(p[k])}</small></div><div class="step">
+ <button id="r${k}" class="rest" data-k="${k}" data-v="${left}" ${left<2?'style="visibility:hidden"':''} aria-label="Dar as ${left} que faltam a ${n}">+${left}</button>
+ <button id="m${k}" data-k="${k}" data-v="-1" ${r.c[k]?'':'disabled'} aria-label="Tirar uma a ${n}">−</button><span class="num">${r.c[k]}</span><button id="a${k}" data-k="${k}" data-v="1" ${left?'':'disabled'} aria-label="Dar uma a ${n}">+</button></div></div>`}).join('')+'</div>';
+ if(d.festa){
+  h+=`<details id="lei" ${openL||r.buyer>=0?'open':''}><summary>Leilão</summary><label for="buyer">Quem comprou a festa a ${esc(nm(dl))}?</label><select id="buyer"><option value="-1">Ninguém, não vendeu</option>${[0,1,2,3].filter(k=>k!==dl).map(k=>`<option value="${k}" ${r.buyer===k?'selected':''}>${esc(nm(k))}</option>`).join('')}</select>`;
+  if(r.buyer>=0)h+=`<div class="row"><div><b>${r.nulos?'Nulos pagos':'Positivos pagos'}</b><small>${r.qty*(r.nulos?NUL:POS)} pontos para ${esc(nm(dl))}</small></div><div class="step"><button id="q-" data-q="-1" ${r.qty?'':'disabled'} aria-label="Menos um">−</button><span class="num">${r.qty}</span><button id="q+" data-q="1" ${r.qty<13?'':'disabled'} aria-label="Mais um">+</button></div></div>`;
+  h+='</details>';
+ }
+ const all=R.every((_,k)=>done(k));
+ return h+`<button class="main" id="next" ${left?'disabled':''}>${left?`${left===1?'Falta':'Faltam'} ${left} ${d.u[left===1?0:1]}`:all?'Ver resultado':'Ronda seguinte'}</button>`;
+}
+let openL=false;
+function render(){
+ const f=document.activeElement?.id;
+ $('menu').hidden=$('strip').hidden=$('sheet').hidden=!S.on;
+ $('card').innerHTML=!S.on?vSetup():S.cur>9?vEnd():vRound();
+ if(S.on){
+  $('strip').innerHTML=R.map((d,i)=>`<button id="g${i}" data-go="${i}" class="num ${i===S.cur?'now':done(i)?'done':''}" aria-label="Ronda ${i+1}, ${d.t}${done(i)?', completa':''}" ${i===S.cur?'aria-current="step"':''}>${d.g}</button>`).join('');
+  const t=totals(),any=R.some((_,i)=>done(i)),m=Math.max(...t),c=k=>any&&t[k]===m?' class="lead"':'';
+  $('tab').innerHTML=`<thead><tr><th>Ronda</th>${[0,1,2,3].map(k=>`<th${c(k)}>${esc(nm(k))}</th>`).join('')}</tr></thead><tbody>${R.map((d,i)=>{const p=pts(i),x=done(i);return `<tr><th>${d.t}</th>${p.map(v=>`<td>${x?fmt(v):'·'}</td>`).join('')}</tr>`}).join('')}</tbody><tfoot><tr><th>Total</th>${t.map((v,k)=>`<td${c(k)}>${fmt(v)}</td>`).join('')}</tr></tfoot>`;
+ }
+ if(f&&$(f)&&!$('dlg').open)$(f).focus({preventScroll:true});
+}
+function go(i){S.cur=i;openL=false;save();render();scrollTo(0,0)}
+function novo(){S=Object.assign(fresh(S.names),{ts:S.ts});save();render();scrollTo(0,0)}
+
+$('strip').onclick=e=>{const b=e.target.closest('[data-go]');if(b)go(+b.dataset.go)};
+$('card').onclick=e=>{
+ const b=e.target.closest('button');
+ if(!b){if(e.target.closest('summary'))openL=!$('lei').open;return}
+ const r=S.r[S.cur],d=b.dataset;
+ if(b.id==='start'){S.names=readNames('n');S.on=true;return go(0)}
+ if(b.id==='again')return novo();
+ if(b.id==='next'){let n=-1;for(let k=1;k<=10;k++){const j=(S.cur+k)%10;if(!done(j)){n=j;break}}return go(n<0?10:n)}
+ if(d.k!==undefined){const k=+d.k,v=r.c[k]+ +d.v;if(v<0||sum(r.c)+ +d.v>R[S.cur].n)return;r.c[k]=v}
+ else if(d.nul!==undefined)r.nulos=d.nul==='1';
+ else if(d.suit)r.trunfo=r.trunfo===d.suit?'':d.suit;
+ else if(d.q)r.qty=Math.min(13,Math.max(0,r.qty+ +d.q));
+ else return;
+ save();render();
+};
+$('card').onchange=e=>{if(e.target.id==='buyer'){const r=S.r[S.cur];r.buyer=+e.target.value;if(r.buyer<0)r.qty=0;openL=true;save();render()}};
+$('card').oninput=e=>{if(/^n\d$/.test(e.target.id)){S.names[+e.target.id[1]]=e.target.value;local()}};
+$('card').onkeydown=e=>{if(e.key==='Enter'&&/^n\d$/.test(e.target.id)){e.preventDefault();const n=$('n'+(+e.target.id[1]+1));n?n.focus():$('start').click()}};
+let sure=false;
+const calm=()=>{sure=false;$('novo').textContent='Novo jogo'};
+$('menu').onclick=()=>{calm();$('names').innerHTML=inputs('e');$('dlg').showModal()};
+$('fechar').onclick=()=>$('dlg').close();
+$('ok').onclick=()=>{S.names=readNames('e');save();$('dlg').close();render()};
+$('novo').onclick=()=>{if(!sure){sure=true;$('novo').textContent='Apagar pontos e recomeçar?';return}$('dlg').close();novo()};
+render();sync();
+}
+</script>
+</body>
+</html>
