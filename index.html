@@ -116,6 +116,15 @@ dialog::backdrop{background:#000b}
 dialog h2{font-size:24px}
 dialog button{width:100%;margin-top:8px}
 dialog .go{background:var(--accent);color:var(--on-accent);margin-top:18px}
+.alt{width:100%;margin-top:12px}
+dialog{max-height:calc(100dvh - 32px);overflow:auto}
+dialog h3{font-size:18px;margin:20px 0 6px}
+dialog p{margin:10px 0}
+#rclose{position:sticky;bottom:0;margin-top:16px}
+dt{font-weight:700;margin-top:8px}
+dd{margin:0;color:var(--soft)}
+#pic{display:block;max-width:100%;max-height:50dvh;margin:14px auto;border-radius:16px;border:1px solid var(--rule)}
+.btn{display:flex;align-items:center;justify-content:center;min-height:56px;margin-top:8px;border-radius:999px;background:var(--btn);color:var(--ink);font-weight:600;text-decoration:none}
 </style>
 </head>
 <body>
@@ -131,6 +140,36 @@ dialog .go{background:var(--accent);color:var(--on-accent);margin-top:18px}
 <button class="go" id="ok">Guardar nomes</button>
 <button id="novo">Novo jogo</button>
 <button id="fechar">Fechar</button>
+</dialog>
+<dialog id="rules" aria-labelledby="rt">
+<h2 id="rt">Regras do jogo</h2>
+<p>Quatro jogadores, um baralho de 52 cartas, 13 cartas para cada um e dez rondas. É obrigatório assistir ao naipe. Ganha a vaza a carta mais alta do naipe de saída (o Ás é a mais alta), ou o trunfo mais alto, quando há trunfo. Quem ganha a vaza começa a seguinte.</p>
+<h3>Negativas (rondas 1 a 6)</h3>
+<dl>
+<dt>Vazas</dt><dd>Não fazer vazas. −20 por vaza.</dd>
+<dt>Copas</dt><dd>Não apanhar copas. −20 por copa.</dd>
+<dt>Damas</dt><dd>Não apanhar damas. −50 por dama.</dd>
+<dt>Homens</dt><dd>Não apanhar reis nem valetes. −30 por carta.</dd>
+<dt>King</dt><dd>Não apanhar o rei de copas. −160.</dd>
+<dt>Últimas</dt><dd>Não fazer as duas últimas vazas. −90 por cada.</dd>
+</dl>
+<h3>Festas (rondas 7 a 10)</h3>
+<p>Cada jogador faz uma festa, a começar no 1.º jogador. Quem dá as cartas escolhe:</p>
+<dl>
+<dt>Positivos</dt><dd>Fazer vazas, com trunfo ou sem trunfo. +25 por vaza.</dd>
+<dt>Nulos</dt><dd>Não fazer vazas. Cada um começa com 325 e perde 75 por vaza.</dd>
+<dt>Leilão</dt><dd>Quem dá pode vender a festa. O comprador paga-lhe positivos (25 pontos cada) ou nulos (75 pontos cada).</dd>
+</dl>
+<p>No fim, ganha quem tiver mais pontos.</p>
+<button id="rclose">Fechar</button>
+</dialog>
+<dialog id="img" aria-labelledby="it">
+<h2 id="it">Resultados</h2>
+<img id="pic" alt="Imagem com a classificação, o gráfico e os pontos de cada ronda">
+<button class="go" id="share">Partilhar</button>
+<a class="btn" id="down" download="king-resultados.png">Guardar imagem</a>
+<button id="iclose">Fechar</button>
+<p class="note">Também podes manter o dedo na imagem para a guardar.</p>
 </dialog>
 <script>
 {
@@ -194,7 +233,7 @@ const inputs=p=>[0,1,2,3].map(i=>`<label for="${p}${i}">${i?i+1+'.º jogador':'1
 const readNames=p=>[0,1,2,3].map(i=>$(p+i).value.trim());
 
 function vSetup(){
- return `<div class="top"><div><h2>Quem joga?</h2><p>Escreve os nomes pela ordem em que dão as cartas.</p></div><div class="glyph" aria-hidden="true">K${H}</div></div>${inputs('n')}<button class="main" id="start">Começar jogo</button>`;
+ return `<div class="top"><div><h2>Quem joga?</h2><p>Escreve os nomes pela ordem em que dão as cartas.</p></div><div class="glyph" aria-hidden="true">K${H}</div></div>${inputs('n')}<button class="main" id="start">Começar jogo</button><button class="alt" id="regras">Regras do jogo</button>`;
 }
 function ranking(){
  const t=totals();
@@ -251,7 +290,7 @@ function pick(e){
 }
 function vEnd(){
  const t=totals(),m=Math.max(...t),w=[0,1,2,3].filter(i=>t[i]===m).map(nm);
- return `<div class="top"><div><h2>${esc(w.length>1?'Empate: '+w.join(' e '):'Ganhou '+w[0])}</h2><p>As dez rondas estão completas.</p></div><div class="glyph" aria-hidden="true">K${H}</div></div>${ranking()}${chart()}<button class="main" id="again">Novo jogo</button><p class="note">Para corrigir uma ronda, toca nela em cima.</p>`;
+ return `<div class="top"><div><h2>${esc(w.length>1?'Empate: '+w.join(' e '):'Ganhou '+w[0])}</h2><p>As dez rondas estão completas.</p></div><div class="glyph" aria-hidden="true">K${H}</div></div>${ranking()}${chart()}<button class="main" id="export">Exportar imagem</button><button class="alt" id="again">Novo jogo</button><p class="note">Para corrigir uma ronda, toca nela em cima.</p>`;
 }
 function vRound(){
  const i=S.cur,d=R[i],r=S.r[i],left=d.n-sum(r.c),p=pts(i),t=totals(),dl=dealer(i);
@@ -274,6 +313,61 @@ function vRound(){
  return h+`<button class="main" id="next" ${left?'disabled':''}>${left?`${left===1?'Falta':'Faltam'} ${left} ${d.u[left===1?0:1]}`:all?'Ver resultado':'Ronda seguinte'}</button>`;
 }
 let openL=false;
+
+// Imagem com os resultados: classificação, gráfico e pontos por ronda
+let file;
+function picture(){
+ const css=getComputedStyle(document.documentElement),v=n=>css.getPropertyValue(n).trim();
+ const W=1080,M=60,cv=document.createElement('canvas'),g=cv.getContext('2d');
+ cv.width=W;cv.height=2000;
+ const t=totals(),h=history(),col=k=>v('--p'+k);
+ const text=(s,x,y,size=30,color=v('--ink'),align='left',weight=400,max)=>{
+  g.font=`${weight} ${size}px system-ui,sans-serif`;g.fillStyle=color;g.textAlign=align;
+  s=String(s);if(max&&g.measureText(s).width>max){const a=[...s];while(a.length&&g.measureText(a.join('')+'…').width>max)a.pop();s=a.join('')+'…'}
+  g.fillText(s,x,y);
+ };
+ const box=(x,y,w,ht,r,color)=>{g.fillStyle=color;g.beginPath();g.roundRect?g.roundRect(x,y,w,ht,r):g.rect(x,y,w,ht);g.fill()};
+ const shape=(k,x,y,z=2)=>{g.save();g.translate(x,y);g.scale(z,z);g.fillStyle=col(k);g.fill(new Path2D(SHAPE[k]));g.restore()};
+ box(0,0,W,cv.height,0,v('--bg'));
+ text('King',M,100,64,v('--ink'),'left',700);
+ text(new Date().toLocaleDateString('pt-PT',{day:'numeric',month:'long',year:'numeric'}),W-M,96,30,v('--soft'),'right');
+ [0,1,2,3].sort((a,b)=>t[b]-t[a]).forEach((k,n)=>{
+  const y=140+n*96;box(M,y,W-2*M,82,41,v('--tile'));
+  g.fillStyle=col(k);g.beginPath();g.arc(M+41,y+41,31,0,7);g.fill();
+  text(1+t.filter(x=>x>t[k]).length+'.º',M+41,y+51,28,'#10141b','center',700);
+  text(nm(k),M+96,y+53,36,v('--ink'),'left',600,560);
+  text(fmt(t[k]),W-M-40,y+56,44,v('--ink'),'right',700);
+ });
+ // gráfico
+ const top=560,Ht=560,L=M+100,Rt=W-M-30,all=h.flat(),span=Math.max(...all)-Math.min(...all)||100;
+ const step=[50,100,200,250,500,1000,2000].find(x=>span/x<=6)||5000;
+ const lo=Math.floor(Math.min(...all)/step)*step,hi=Math.max(step,Math.ceil(Math.max(...all)/step)*step);
+ const x=i=>L+i*(Rt-L)/10,y=n=>top+40+(hi-n)*(Ht-110)/(hi-lo);
+ box(M,top,W-2*M,Ht+50,32,v('--tile'));
+ g.lineWidth=2;
+ for(let n=lo;n<=hi;n+=step){g.strokeStyle=v(n?'--rule':'--ink');g.beginPath();g.moveTo(L,y(n));g.lineTo(Rt,y(n));g.stroke();text(fmt(n),L-20,y(n)+8,24,v('--soft'),'right')}
+ ['0',...R.map(d=>d.g)].forEach((l,i)=>text(l,x(i),top+Ht-26,24,v('--soft'),'center'));
+ for(let k=0;k<4;k++){
+  g.strokeStyle=col(k);g.lineWidth=5;g.lineJoin='round';g.beginPath();h.forEach((r,i)=>i?g.lineTo(x(i),y(r[k])):g.moveTo(x(i),y(r[k])));g.stroke();
+  h.forEach((r,i)=>i&&shape(k,x(i),y(r[k])));
+  const lx=M+50+k*238;shape(k,lx,top+Ht+12,2.2);text(nm(k),lx+20,top+Ht+21,26,v('--ink'),'left',600,190);
+ }
+ // pontos por ronda
+ const cx=k=>470+k*180,ty=1250;
+ text('Ronda',M,ty,28,v('--ink'),'left',700);
+ [0,1,2,3].forEach(k=>{shape(k,cx(k)-10,ty-44,2);text(nm(k),cx(k),ty,28,v('--ink'),'right',700,165)});
+ const line=yy=>{g.fillStyle=v('--rule');g.fillRect(M,yy,W-2*M,2)};
+ R.forEach((d,i)=>{const yy=ty+62+i*62,p=pts(i);line(yy-42);text(d.t,M,yy,28,v('--soft'));p.forEach((n,k)=>text(done(i)?fmt(n):'·',cx(k),yy,28,v('--ink'),'right'))});
+ const end=ty+62+10*62;line(end-42);text('Total',M,end+8,36,v('--ink'),'left',700);
+ t.forEach((n,k)=>text(fmt(n),cx(k),end+8,36,n===Math.max(...t)?v('--accent'):v('--ink'),'right',700));
+ return cv;
+}
+function exportar(){
+ const cv=picture(),url=cv.toDataURL('image/png');
+ $('pic').src=$('down').href=url;file=null;$('share').hidden=true;
+ cv.toBlob(b=>{if(!b)return;file=new File([b],'king-resultados.png',{type:'image/png'});$('share').hidden=!navigator.canShare?.({files:[file]})},'image/png');
+ $('img').showModal();
+}
 function render(){
  const f=document.activeElement?.id;
  $('menu').hidden=$('strip').hidden=$('sheet').hidden=!S.on;
@@ -303,6 +397,8 @@ $('card').onclick=e=>{
  const r=S.r[S.cur],d=b.dataset;
  if(b.id==='start'){S.names=readNames('n');S.on=true;return go(0)}
  if(b.id==='again')return novo();
+ if(b.id==='regras'){$('rules').showModal();$('rules').scrollTop=0;return}
+ if(b.id==='export')return exportar();
  if(d.focus!==undefined){focus=focus===+d.focus?-1:+d.focus;return render()}
  if(b.id==='next'){let n=-1;for(let k=1;k<=10;k++){const j=(S.cur+k)%10;if(!done(j)){n=j;break}}return go(n<0?10:n)}
  if(d.k!==undefined){const k=+d.k,v=r.c[k]+ +d.v;if(v<0||sum(r.c)+ +d.v>R[S.cur].n)return;r.c[k]=v}
@@ -319,6 +415,9 @@ let sure=false;
 const calm=()=>{sure=false;$('novo').textContent='Novo jogo'};
 $('menu').onclick=()=>{calm();$('names').innerHTML=inputs('e');$('dlg').showModal()};
 $('fechar').onclick=()=>$('dlg').close();
+$('rclose').onclick=()=>$('rules').close();
+$('iclose').onclick=()=>$('img').close();
+$('share').onclick=()=>{if(file)navigator.share({files:[file]}).catch(()=>{})};
 $('ok').onclick=()=>{S.names=readNames('e');save();$('dlg').close();render()};
 $('novo').onclick=()=>{if(!sure){sure=true;$('novo').textContent='Apagar pontos e recomeçar?';return}$('dlg').close();novo()};
 render();sync();
