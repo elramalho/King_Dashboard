@@ -107,6 +107,9 @@ tfoot td,tfoot th{border:0;font-size:19px;font-weight:700}
 .stats td small{display:block;color:var(--soft);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sheet{margin-top:36px}
 #sheet h2{font-size:22px;margin-bottom:4px}
+#tab th:first-child{width:19%}
+#tab .soma{color:var(--soft);border-left:1px solid var(--rule);font-weight:700}
+#tab tfoot td,#tab tfoot th{font-size:17px}
 
 dialog{border:0;border-radius:28px;padding:20px;width:min(420px,calc(100vw - 24px));color:var(--ink);background:var(--bg)}
 dialog::backdrop{background:#000b}
@@ -277,7 +280,7 @@ function render(){
  if(S.on){
   $('strip').innerHTML=R.map((d,i)=>`<button id="g${i}" data-go="${i}" class="${i===S.cur?'now':done(i)?'done':''}" aria-label="Ronda ${i+1}, ${d.t}${done(i)?', completa':''}" ${i===S.cur?'aria-current="step"':''}>${d.g}</button>`).join('');
   const t=totals(),any=R.some((_,i)=>done(i)),m=Math.max(...t),c=k=>any&&t[k]===m?' class="lead"':'';
-  $('tab').innerHTML=`<thead><tr><th>Ronda</th>${[0,1,2,3].map(k=>`<th${c(k)}>${esc(nm(k))}</th>`).join('')}</tr></thead><tbody>${R.map((d,i)=>{const p=pts(i),x=done(i);return `<tr><th>${d.t}</th>${p.map(v=>`<td>${x?fmt(v):'·'}</td>`).join('')}</tr>`}).join('')}</tbody><tfoot><tr><th>Total</th>${t.map((v,k)=>`<td${c(k)}>${fmt(v)}</td>`).join('')}</tr></tfoot>`;
+  $('tab').innerHTML=`<thead><tr><th>Ronda</th>${[0,1,2,3].map(k=>`<th${c(k)}>${esc(nm(k))}</th>`).join('')}<th class="soma">Total</th></tr></thead><tbody>${R.map((d,i)=>{const p=pts(i),x=done(i);return `<tr><th>${d.t}</th>${p.map(v=>`<td>${x?fmt(v):'·'}</td>`).join('')}<td class="soma">${x?fmt(sum(p)):'·'}</td></tr>`}).join('')}</tbody><tfoot><tr><th>Total</th>${t.map((v,k)=>`<td${c(k)}>${fmt(v)}</td>`).join('')}<td class="soma">${fmt(sum(t))}</td></tr></tfoot>`;
  }
  draw();
  if(f&&$(f)&&!$('dlg').open)$(f).focus({preventScroll:true});
