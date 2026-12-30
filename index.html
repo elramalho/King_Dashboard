@@ -139,7 +139,7 @@ dd{margin:0;color:var(--soft)}
 <main>
 <nav id="strip" aria-label="Rondas"></nav>
 <section id="card" aria-live="off"></section>
-<section id="sheet"><h2>Folha de jogo</h2><table id="tab"></table></section>
+<section id="sheet"><h2>Folha de jogo</h2><table id="tab"></table><div id="live"></div></section>
 </main>
 <dialog id="dlg" aria-labelledby="dt">
 <h2 id="dt">Jogo</h2>
@@ -225,6 +225,8 @@ const nm=i=>S.names[i]||'Jogador '+(i+1);
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const done=i=>sum(S.r[i].c)===R[i].n;
 // As festas (rondas 7 a 10) recomeçam no 1.º jogador
+// Soma dos quatro jogadores numa ronda: é sempre a mesma
+const round=i=>R[i].n*(R[i].festa?POS:R[i].p);
 const dealer=i=>(i<6?i:i-6)%4;
 const fmt=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
 function pts(i){
@@ -279,22 +281,26 @@ function history(){
  R.forEach((_,i)=>{const p=pts(i);h.push(h[i].map((v,k)=>v+(done(i)?p[k]:0)))});
  return h;
 }
-function chart(){
+// até onde vai o gráfico: a última ronda completa
+const last=()=>R.reduce((n,_,i)=>done(i)?i+1:n,0);
+function chart(end){
  const h=history();
  const legend=[0,1,2,3].map(k=>`<button id="l${k}" data-focus="${k}" aria-pressed="${focus===k}">${key(k)}<span>${esc(nm(k))}</span></button>`).join('');
+ const head=`<h3>O jogo, ronda a ronda</h3><p class="note">Saldo acumulado. Toca no gráfico para ver uma ronda, ou num nome para o destacar.</p>
+ <div class="legend" role="group" aria-label="Destacar jogador">${legend}</div><div id="plot"></div><div id="read" aria-live="polite"></div>`;
+ if(!end)return head;
  const rows=[0,1,2,3].map(k=>{
   const v=h.slice(1).map(x=>x[k]),d=v.map((x,i)=>x-h[i][k]);
   const hi=Math.max(...v),lo=Math.min(...v),best=Math.max(...d),worst=Math.min(...d);
   const cell=(n,i)=>`<td>${fmt(n)}<small>${R[i].t}</small></td>`;
   return `<tr><th>${esc(nm(k))}</th>${cell(hi,v.indexOf(hi))}${cell(lo,v.indexOf(lo))}${cell(best,d.indexOf(best))}${cell(worst,d.indexOf(worst))}</tr>`;
  }).join('');
- return `<h3>O jogo, ronda a ronda</h3><p class="note">Saldo acumulado. Toca no gráfico para ver uma ronda, ou num nome para o destacar.</p>
- <div class="legend" role="group" aria-label="Destacar jogador">${legend}</div><div id="plot"></div><div id="read" aria-live="polite"></div>
+ return head+`
  <h3>Altos e baixos</h3><table class="stats"><thead><tr><th>Jogador</th><th>Saldo máximo</th><th>Saldo mínimo</th><th>Melhor ronda</th><th>Pior ronda</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 function draw(){
  const box=$('plot');if(!box)return;
- const h=history(),W=box.clientWidth||320,Ht=300,L=44,Rt=74,T=12,B=28;
+ const n=last(),i0=Math.min(at,n),h=history().slice(0,n+1),W=box.clientWidth||320,Ht=300,L=44,Rt=74,T=12,B=28;
  const all=h.flat(),span=Math.max(...all)-Math.min(...all)||100;
  const step=[50,100,200,250,500,1000,2000].find(s=>span/s<=6)||5000;
  const lo=Math.floor(Math.min(...all)/step)*step,hi=Math.max(step,Math.ceil(Math.max(...all)/step)*step);
@@ -302,24 +308,24 @@ function draw(){
  let g='';
  for(let v=lo;v<=hi;v+=step)g+=`<line x1="${L}" x2="${W-Rt}" y1="${y(v)}" y2="${y(v)}" stroke="var(${v?'--rule':'--ink'})"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`;
  ['0',...R.map(d=>d.g)].forEach((l,i)=>g+=`<text x="${x(i)}" y="${Ht-6}" text-anchor="middle">${l}</text>`);
- g+=`<line x1="${x(at)}" x2="${x(at)}" y1="${T}" y2="${Ht-B}" stroke="var(--soft)" stroke-dasharray="2 3"/>`;
+ g+=`<line x1="${x(i0)}" x2="${x(i0)}" y1="${T}" y2="${Ht-B}" stroke="var(--soft)" stroke-dasharray="2 3"/>`;
  const order=[0,1,2,3].sort((a,b)=>(a===focus)-(b===focus));
  for(const k of order)g+=`<g opacity="${focus<0||focus===k?1:.18}"><polyline points="${h.map((v,i)=>x(i)+','+y(v[k])).join(' ')}" fill="none" stroke="var(--p${k})" stroke-width="${focus===k?3:2}" stroke-linejoin="round" stroke-linecap="round"/>${h.map((v,i)=>i?mark(k,x(i),y(v[k])):'').join('')}</g>`;
  // Nomes no fim das linhas, afastados para não se sobreporem
- const ends=[0,1,2,3].map(k=>({k,y:y(h[10][k])})).sort((a,b)=>a.y-b.y);
+ const ends=[0,1,2,3].map(k=>({k,y:y(h[n][k])})).sort((a,b)=>a.y-b.y);
  ends.forEach((e,i)=>{if(i)e.y=Math.max(e.y,ends[i-1].y+15)});
- for(const e of ends){const n=[...nm(e.k)];g+=`<text class="end" x="${W-Rt+10}" y="${e.y+4}" opacity="${focus<0||focus===e.k?1:.3}">${esc(n.length>8?n.slice(0,7).join('')+'…':n.join(''))}</text>`}
+ for(const e of ends){const c=[...nm(e.k)];g+=`<text class="end" x="${x(n)+10}" y="${e.y+4}" opacity="${focus<0||focus===e.k?1:.3}">${esc(c.length>8?c.slice(0,7).join('')+'…':c.join(''))}</text>`}
  box.innerHTML=`<svg id="graph" height="${Ht}" viewBox="0 0 ${W} ${Ht}" tabindex="0" role="img" aria-label="Saldo de cada jogador ao longo das dez rondas. Setas para mudar de ronda.">${g}</svg>`;
- $('read').innerHTML=`<p>${at?`Depois da ronda ${at}: ${R[at-1].t}`:'Início'}</p>`+[0,1,2,3].sort((a,b)=>h[at][b]-h[at][a]).map(k=>`<div>${key(k)}<span>${esc(nm(k))}</span><small>${at?fmt(h[at][k]-h[at-1][k]):''}</small><b>${fmt(h[at][k])}</b></div>`).join('');
+ $('read').innerHTML=`<p>${i0?`Depois da ronda ${i0}: ${R[i0-1].t}`:'Início'}</p>`+[0,1,2,3].sort((a,b)=>h[i0][b]-h[i0][a]).map(k=>`<div>${key(k)}<span>${esc(nm(k))}</span><small>${i0?fmt(h[i0][k]-h[i0-1][k]):''}</small><b>${fmt(h[i0][k])}</b></div>`).join('');
 }
 function pick(e){
  const svg=$('graph');if(!svg||!e.target.closest('#plot'))return;
- const b=svg.getBoundingClientRect(),i=Math.max(0,Math.min(10,Math.round((e.clientX-b.left-44)/(b.width-118)*10)));
+ const b=svg.getBoundingClientRect(),i=Math.max(0,Math.min(last(),Math.round((e.clientX-b.left-44)/(b.width-118)*10)));
  if(i!==at){at=i;draw()}
 }
 function vEnd(){
  const t=totals(),m=Math.max(...t),w=[0,1,2,3].filter(i=>t[i]===m).map(nm);
- return `<div class="top"><div><h2>${esc(w.length>1?'Empate: '+w.join(' e '):'Ganhou '+w[0])}</h2><p>As dez rondas estão completas.</p></div><div class="glyph" aria-hidden="true">K${H}</div></div>${ranking()}${chart()}<button class="main" id="export">Exportar imagem</button><button class="alt" id="again">Novo jogo</button><p class="note">Para corrigir uma ronda, toca nela em cima.</p>`;
+ return `<div class="top"><div><h2>${esc(w.length>1?'Empate: '+w.join(' e '):'Ganhou '+w[0])}</h2><p>As dez rondas estão completas.</p></div><div class="glyph" aria-hidden="true">K${H}</div></div>${ranking()}${chart(true)}<button class="main" id="export">Exportar imagem</button><button class="alt" id="again">Novo jogo</button><p class="note">Para corrigir uma ronda, toca nela em cima.</p>`;
 }
 function vRound(){
  const i=S.cur,d=R[i],r=S.r[i],left=d.n-sum(r.c),p=pts(i),t=totals(),dl=dealer(i);
@@ -430,20 +436,24 @@ function render(){
  if(S.on){
   $('strip').innerHTML=R.map((d,i)=>`<button id="g${i}" data-go="${i}" class="${i===S.cur?'now':done(i)?'done':''}" aria-label="Ronda ${i+1}, ${d.t}${done(i)?', completa':''}" ${i===S.cur?'aria-current="step"':''}>${d.g}</button>`).join('');
   const t=totals(),any=R.some((_,i)=>done(i)),m=Math.max(...t),c=k=>any&&t[k]===m?' class="lead"':'';
-  $('tab').innerHTML=`<thead><tr><th>Ronda</th>${[0,1,2,3].map(k=>`<th${c(k)}>${esc(nm(k))}</th>`).join('')}<th class="soma">Total</th></tr></thead><tbody>${R.map((d,i)=>{const p=pts(i),x=done(i);return `<tr><th>${d.t}</th>${p.map(v=>`<td>${x?fmt(v):'·'}</td>`).join('')}<td class="soma">${x?fmt(sum(p)):'·'}</td></tr>`}).join('')}</tbody><tfoot><tr><th>Total</th>${t.map((v,k)=>`<td${c(k)}>${fmt(v)}</td>`).join('')}<td class="soma">${fmt(sum(t))}</td></tr></tfoot>`;
+  $('tab').innerHTML=`<thead><tr><th>Ronda</th>${[0,1,2,3].map(k=>`<th${c(k)}>${esc(nm(k))}</th>`).join('')}<th class="soma">Total</th></tr></thead><tbody>${R.map((d,i)=>{const p=pts(i),x=done(i);return `<tr><th>${d.t}</th>${p.map(v=>`<td>${x?fmt(v):'·'}</td>`).join('')}<td class="soma">${fmt(round(i))}</td></tr>`}).join('')}</tbody><tfoot><tr><th>Total</th>${t.map((v,k)=>`<td${c(k)}>${fmt(v)}</td>`).join('')}<td class="soma">${fmt(sum(R.map((_,i)=>round(i))))}</td></tr></tfoot>`;
  }
+ $('live').innerHTML=S.on&&S.cur<=9&&last()?chart(false):'';
  draw();
  if(f&&$(f)&&!$('dlg').open)$(f).focus({preventScroll:true});
 }
 function go(i){S.cur=i;openL=false;focus=-1;at=10;save();render();scrollTo(0,0)}
 function novo(){S=Object.assign(fresh(S.names),{ts:S.ts});save();render();scrollTo(0,0)}
 
-$('card').addEventListener('pointerdown',pick);
-$('card').addEventListener('pointermove',pick);
-$('card').addEventListener('keydown',e=>{
+for(const el of [$('card'),$('sheet')]){
+el.addEventListener('pointerdown',pick);
+el.addEventListener('pointermove',pick);
+el.addEventListener('keydown',e=>{
  if(e.target.id!=='graph'||!/^Arrow(Left|Right)$/.test(e.key))return;
- e.preventDefault();at=Math.max(0,Math.min(10,at+(e.key==='ArrowLeft'?-1:1)));draw();$('graph').focus();
+ e.preventDefault();at=Math.max(0,Math.min(last(),Math.min(at,last())+(e.key==='ArrowLeft'?-1:1)));draw();$('graph').focus();
 });
+}
+$('live').onclick=e=>{const b=e.target.closest('[data-focus]');if(b){focus=focus===+b.dataset.focus?-1:+b.dataset.focus;render()}};
 addEventListener('resize',draw);
 $('strip').onclick=e=>{const b=e.target.closest('[data-go]');if(b)go(+b.dataset.go)};
 $('card').onclick=e=>{
