@@ -41,7 +41,11 @@ header button{padding:0 22px;min-height:48px}
 .top p b{color:var(--ink);font-weight:600}
 .glyph{flex:none;display:grid;place-items:center;width:80px;height:80px;border-radius:50%;background:var(--tile);font-size:30px;font-weight:700;color:var(--accent);white-space:nowrap}
 .deal{margin:16px 0 0;color:var(--soft)}
-.deal b{color:var(--ink)}
+.who{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:6px 0 0;padding:14px 18px;border-radius:24px;background:var(--tile)}
+.who dt{margin:0;font-weight:400;color:var(--soft)}
+.who dd{color:var(--ink);font-weight:700;text-align:right}
+.extra{margin:12px 0 0;padding:0 4px 0 22px;font-size:15px}
+.extra li{margin-top:4px}
 
 .p0{--c:var(--p0)}.p1{--c:var(--p1)}.p2{--c:var(--p2)}.p3{--c:var(--p3)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:10px;padding:12px 10px 12px 14px;border-radius:28px;background:var(--tile)}
@@ -147,19 +151,22 @@ dd{margin:0;color:var(--soft)}
 <dialog id="rules" aria-labelledby="rt">
 <h2 id="rt">Regras do jogo</h2>
 <p>Quatro jogadores, um baralho de 52 cartas, 13 cartas para cada um e dez rondas. É obrigatório assistir ao naipe. Ganha a vaza a carta mais alta do naipe de saída (o Ás é a mais alta), ou o trunfo mais alto, quando há trunfo. Quem ganha a vaza começa a seguinte.</p>
+<h3>À mesa</h3>
+<p>Joga-se sempre para a esquerda (sentido dos ponteiros do relógio). Para escolher o 1.º jogador, distribuam cartas até sair o rei de copas.</p>
+<p>Em cada ronda, quem está à esquerda de quem dá baralha e o jogador em frente a quem baralha parte. Quem baralhou começa a primeira vaza.</p>
 <h3>Negativas (rondas 1 a 6)</h3>
 <dl>
 <dt>Vazas</dt><dd>Não fazer vazas. −20 por vaza.</dd>
-<dt>Copas</dt><dd>Não apanhar copas. −20 por copa.</dd>
+<dt>Copas</dt><dd>Não apanhar copas. −20 por copa. Não se pode puxar copas, a não ser que só se tenha copas.</dd>
 <dt>Damas</dt><dd>Não apanhar damas. −50 por dama.</dd>
 <dt>Homens</dt><dd>Não apanhar reis nem valetes. −30 por carta.</dd>
-<dt>King</dt><dd>Não apanhar o rei de copas. −160.</dd>
+<dt>King</dt><dd>Não apanhar o rei de copas. −160. Não se pode puxar copas, a não ser que só se tenha copas. Quem tem o rei é obrigado a baldá-lo na primeira oportunidade.</dd>
 <dt>Últimas</dt><dd>Não fazer as duas últimas vazas. −90 por cada.</dd>
 </dl>
 <h3>Festas (rondas 7 a 10)</h3>
 <p>Cada jogador faz uma festa, a começar no 1.º jogador. Quem dá as cartas escolhe:</p>
 <dl>
-<dt>Positivos</dt><dd>Fazer vazas, com trunfo ou sem trunfo. +25 por vaza.</dd>
+<dt>Positivos</dt><dd>Fazer vazas, com trunfo ou sem trunfo. +25 por vaza. Com trunfo, quem não tem o naipe é obrigado a cortar, e a jogar um trunfo mais alto do que o que já estiver na mesa, se tiver.</dd>
 <dt>Nulos</dt><dd>Não fazer vazas. Cada um começa com 325 e perde 75 por vaza.</dd>
 <dt>Leilão</dt><dd>Quem dá pode vender a festa. O comprador paga-lhe positivos (25 pontos cada) ou nulos (75 pontos cada).</dd>
 </dl>
@@ -184,6 +191,20 @@ dd{margin:0;color:var(--soft)}
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const V='\uFE0E', H='♥'+V;
+const NOCOPAS='Não podes puxar copas, a não ser que só tenhas copas na mão.';
+const extra=(i,r)=>{
+ const t=R[i].t,base='Tens de assistir ao naipe puxado.';
+ if(R[i].festa){
+  if(r.nulos)return [base,'Não há trunfo.','Sem o naipe puxado, baldas a carta que quiseres.'];
+  if(r.trunfo==='ST')return [base,'Sem trunfo: ganha a carta mais alta do naipe puxado.'];
+  return [base,'Sem o naipe puxado, tens de cortar com trunfo, se tiveres.','Se já houver trunfo na mesa, tens de jogar um mais alto, se tiveres.'];
+ }
+ if(t==='Copas')return [base,NOCOPAS,'Sem o naipe puxado, podes baldar copas ou qualquer outra carta.'];
+ if(t==='King')return [base,NOCOPAS,'Com o rei de copas, és obrigado a baldá-lo na primeira oportunidade: assim que puxem um naipe que não tenhas.'];
+ if(t==='Damas'||t==='Homens')return [base,'Sem o naipe puxado, baldas a carta que quiseres. Não és obrigado a livrar-te '+(t==='Damas'?'das damas.':'dos reis e valetes.')];
+ if(t==='Últimas')return [base,'Só contam a 12.ª e a 13.ª vaza.'];
+ return [base,'Podes puxar qualquer naipe.'];
+};
 // n: quantas há na ronda, p: pontos por cada uma
 const R=[
  {t:'Vazas',g:'13',n:13,p:-20,u:['vaza','vazas'],d:'Não fazer vazas'},
@@ -237,11 +258,11 @@ async function sync(){
  }catch(e){}
 }
 
-const inputs=p=>[0,1,2,3].map(i=>`<label for="${p}${i}">${i?i+1+'.º jogador':'1.º jogador (dá as cartas primeiro)'}</label><input id="${p}${i}" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="${i<3?'next':'done'}" placeholder="Jogador ${i+1}" value="${esc(S.names[i])}">`).join('');
+const inputs=p=>[0,1,2,3].map(i=>`<label for="${p}${i}">${['1.º jogador (dá as cartas primeiro)','2.º jogador (à esquerda do 1.º)','3.º jogador (em frente ao 1.º)','4.º jogador (à direita do 1.º)'][i]}</label><input id="${p}${i}" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="${i<3?'next':'done'}" placeholder="Jogador ${i+1}" value="${esc(S.names[i])}">`).join('');
 const readNames=p=>[0,1,2,3].map(i=>$(p+i).value.trim());
 
 function vSetup(){
- return `<div class="top"><div><h2>Quem joga?</h2><p>Escreve os nomes pela ordem em que dão as cartas.</p></div><div class="glyph" aria-hidden="true">K${H}</div></div>${inputs('n')}<button class="main" id="start">Começar jogo</button><button class="alt" id="historico">Histórico</button><button class="alt" id="regras">Regras do jogo</button>`;
+ return `<div class="top"><div><h2>Quem joga?</h2><p>Escreve os nomes como estão sentados à mesa, a seguir sempre para a esquerda (sentido dos ponteiros do relógio).</p></div><div class="glyph" aria-hidden="true">K${H}</div></div>${inputs('n')}<button class="main" id="start">Começar jogo</button><button class="alt" id="historico">Histórico</button><button class="alt" id="regras">Regras do jogo</button>`;
 }
 function ranking(){
  const t=totals();
@@ -304,11 +325,13 @@ function vRound(){
  const i=S.cur,d=R[i],r=S.r[i],left=d.n-sum(r.c),p=pts(i),t=totals(),dl=dealer(i);
  const each=d.festa?(r.nulos?`Começam com ${BASE}, −${NUL} por vaza`:`+${POS} por vaza`):d.n===1?`${fmt(d.p)} pontos`:`${fmt(d.p)} por ${d.u[0]}`;
  let h=`<div class="top"><div><h2>${d.t}</h2><p>${d.festa?(r.nulos?'Nulos: não fazer vazas':'Positivos: fazer vazas'):d.d}<br><b>${each}</b></p></div><div class="glyph" aria-hidden="true">${d.g}</div></div>
- <p class="deal">Ronda ${i+1} de 10. ${d.festa?'Dá as cartas e faz a festa':'Dá as cartas'}: <b>${esc(nm(dl))}</b></p>`;
+ <p class="deal">Ronda ${i+1} de 10</p>
+ <dl class="who"><dt>Baralha</dt><dd>${esc(nm((dl+1)%4))}</dd><dt>Parte</dt><dd>${esc(nm((dl+3)%4))}</dd><dt>${d.festa?'Dá e faz a festa':'Dá as cartas'}</dt><dd>${esc(nm(dl))}</dd><dt>Começa a jogar</dt><dd>${esc(nm((dl+1)%4))}</dd></dl>`;
  if(d.festa){
   h+=`<div class="seg" role="group" aria-label="Tipo de festa"><button id="mp" data-nul="0" aria-pressed="${!r.nulos}">Positivos</button><button id="mn" data-nul="1" aria-pressed="${r.nulos}">Nulos</button></div>`;
   if(!r.nulos)h+=`<div class="seg suits" role="group" aria-label="Trunfo">${[['♠','Espadas'],['♥','Copas'],['♦','Ouros'],['♣','Paus'],['ST','Sem trunfo']].map(([s,l])=>`<button id="s${s}" class="${s==='ST'?'st':''}" data-suit="${s}" aria-label="${l}" aria-pressed="${r.trunfo===s}" ${/[♥♦]/.test(s)&&r.trunfo!==s?'style="color:var(--red)"':''}>${s==='ST'?'Sem':s+V}</button>`).join('')}</div>`;
  }
+ h+=`<ul class="extra" aria-label="Regras desta ronda">${extra(i,r).map(x=>`<li>${x}</li>`).join('')}</ul>`;
  h+='<div style="margin-top:6px">'+[0,1,2,3].map(k=>{const n=esc(nm(k));return `<div class="row p${k}"><div><b>${n}</b><small>${left===d.n?'Total '+fmt(t[k]):'Nesta ronda '+fmt(p[k])}</small></div><div class="step">
  <button id="r${k}" class="rest" data-k="${k}" data-v="${left}" ${left<2?'style="visibility:hidden"':''} aria-label="Dar as ${left} que faltam a ${n}">+${left}</button>
  <button id="m${k}" data-k="${k}" data-v="-1" ${r.c[k]?'':'disabled'} aria-label="Tirar uma a ${n}">−</button><span class="num">${r.c[k]}</span><button id="a${k}" data-k="${k}" data-v="1" ${left?'':'disabled'} aria-label="Dar uma a ${n}">+</button></div></div>`}).join('')+'</div>';
