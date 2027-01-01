@@ -389,7 +389,7 @@ const hand=(n=4)=>({h:Array(n).fill(0),q:-1,self:false});
 // Quatro jogadores: 13 copas. Cinco: baralho de 40 cartas, 10 copas
 const copasN=n=>n===5?10:13;
 const g=base('copas-pontos','copas-historico',
- (names=['','','',''],limit=100,o={})=>({ts:0,on:false,names,limit,queen:o.queen!==false,moon26:o.moon26!==false,moon13:!!o.moon13,cur:0,r:[hand(names.length)]}),
+ (names=['','','',''],limit=100,o={})=>({ts:0,on:false,names,limit,queen:o.queen===true,moon26:o.moon26!==false,moon13:!!o.moon13,cur:0,r:[hand(names.length)]}),
  x=>x&&Array.isArray(x.names)&&(x.names.length===4||x.names.length===5)&&x.limit>0&&Array.isArray(x.r)&&x.r.every(r=>r&&Array.isArray(r.h)&&r.h.length===x.names.length));
 const N=()=>g.S.names.length, ids=()=>g.S.names.map((_,i)=>i), HC=()=>copasN(N());
 const full=()=>HC()+13;
